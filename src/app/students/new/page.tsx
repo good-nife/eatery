@@ -3,6 +3,8 @@ import { prisma } from "@/lib/db";
 import { createStudent } from "../actions";
 import { StudentForm } from "../StudentForm";
 
+export const dynamic = "force-dynamic";
+
 export default async function NewStudentPage() {
   const weeks = await prisma.campWeek.findMany({ orderBy: { weekNumber: "asc" } });
 
