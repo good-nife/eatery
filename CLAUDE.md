@@ -10,7 +10,7 @@ A Next.js 16 + Prisma 7 + PostgreSQL web app replacing two linked Excel workbook
 - **Prisma 7** with driver adapters — `new PrismaClient({ adapter: new PrismaPg(...) })`, NOT the old `new PrismaClient()`. Generated client is at `src/generated/prisma/client` (gitignored; run `npx prisma generate` after clone).
 - **PostgreSQL** — connection string in `DATABASE_URL` env var
 - **Tailwind CSS v4**
-- **Railway** for hosting (user has an account) — not yet configured
+- **Railway** for hosting — deployed via Dockerfile, see [Deployment](#deployment) below
 
 ## What's built
 ### Enrollment management (`/students`)
@@ -35,7 +35,7 @@ WeekEnrollment — studentId + weekId (unique pair)
 ## Key files
 - `prisma/schema.prisma` — data model
 - `prisma/seed.ts` — seeds the 9 CampWeek rows (run once: `npm run db:seed`)
-- `prisma/prisma.config.ts` — Prisma config (reads DATABASE_URL)
+- `prisma.config.ts` (repo root) — Prisma config (reads DATABASE_URL)
 - `src/lib/db.ts` — Prisma singleton with PrismaPg adapter
 - `src/app/students/` — all enrollment UI and server actions
 - `src/app/api/import/route.ts` — CSV import endpoint
@@ -48,11 +48,18 @@ npm run db:seed      # seed camp weeks
 npm run db:studio    # open Prisma Studio
 ```
 
+## Deployment
+Live on Railway, deployed from `main` via `Dockerfile` (Railway auto-detects it; `railway.toml` pins the builder explicitly).
+
+- `package.json` has `"postinstall": "prisma generate"` — runs on every `npm install`/`npm ci`, in any environment. The Dockerfile's `base` stage copies `prisma/` in *before* `npm ci` specifically so this has a schema to generate from.
+- Container start command runs `prisma migrate deploy && npm run db:seed && npm start` — migrations and the (idempotent) camp-week seed apply automatically on every deploy.
+- The Railway Postgres plugin is attached to the project; the app service's `DATABASE_URL` variable is set to `${{Postgres.DATABASE_URL}}` (a Railway variable reference), not a literal value.
+- `prisma/migrations/` is committed — it didn't exist before this was set up, so it was generated once via `prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script` (no live DB was available at the time). Going forward, use `npm run db:migrate` normally to add new migrations.
+
 ## What's NOT built yet
-1. **Railway deployment** — needs `DATABASE_URL` set in Railway env, `railway.toml` or Dockerfile, and `prisma generate && prisma migrate deploy` in the build step
-2. **Snack schedule** (`/snacks`) — the W/O weekly view for site supervisors
-3. **Location field on import** — currently defaults to ST_FELIX; needs a UI affordance to fix after import
-4. **Auth** — no login/password yet; fine for internal use but should be added before sharing the URL externally
+1. **Snack schedule** (`/snacks`) — the W/O weekly view for site supervisors
+2. **Location field on import** — currently defaults to ST_FELIX; needs a UI affordance to fix after import
+3. **Auth** — no login/password yet; fine for internal use but should be added before sharing the URL externally
 
 ## Getting started after clone
 ```bash
