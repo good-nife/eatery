@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum CampGroup {
+  CLUBHOUSE
+  JR_BACKPACKERS
+  BACKPACKERS
+  TRAILBLAZERS
+}
+
+enum Location {
+  ST_FELIX
+  PS_261
+}
+
+enum GuardianRole {
+  GUARDIAN_1
+  GUARDIAN_2
+  OTHER
+}
+
+model Student {
+  id              String    @id @default(cuid())
+  campNumber      Int       @unique
+  name            String
+  birthday        DateTime?
+  grade           String?
+  campGroup       CampGroup
+  location        Location
+  allergies       String?
+  medicalForm     Boolean   @default(false)
+  photoPermission Boolean   @default(false)
+  fieldTrip       Boolean   @default(false)
+  aftercare       Boolean   @default(false)
+  notes           String?
+
+  guardians    Guardian[]
+  enrollments  WeekEnrollment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Guardian {
+  id        String       @id @default(cuid())
+  studentId String
+  student   Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  name      String
+  email     String?
+  phone     String?
+  role      GuardianRole
+}
+
+model CampWeek {
+  id         String   @id @default(cuid())
+  weekNumber Int      @unique
+  startDate  DateTime @unique
+  label      String
+
+  enrollments WeekEnrollment[]
+}
+
+model WeekEnrollment {
+  id        String   @id @default(cuid())
+  studentId String
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  weekId    String
+  week      CampWeek @relation(fields: [weekId], references: [id])
+
+  @@unique([studentId, weekId])
+}
