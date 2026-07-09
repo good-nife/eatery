@@ -25,6 +25,24 @@ enum GuardianRole {
   OTHER
 }
 
+enum ItemType {
+  REGULAR
+  MIX
+  ACTIVITY
+}
+
+enum InventoryAction {
+  ORDERED
+  USED
+  ADJUSTED
+}
+
+enum Slot {
+  BREAKFAST
+  AFTERNOON_SNACK
+  AFTERCARE_SNACK
+}
+
 model Student {
   id              String    @id @default(cuid())
   campNumber      Int       @unique
@@ -63,7 +81,11 @@ model CampWeek {
   startDate  DateTime @unique
   label      String
 
-  enrollments WeekEnrollment[]
+  shoppingNotes String?
+
+  enrollments      WeekEnrollment[]
+  inventoryEntries InventoryEntry[]
+  scheduleDays     ScheduleDay[]
 }
 
 model WeekEnrollment {
@@ -74,4 +96,81 @@ model WeekEnrollment {
   week      CampWeek @relation(fields: [weekId], references: [id])
 
   @@unique([studentId, weekId])
+}
+
+model Item {
+  id              String   @id @default(cuid())
+  name            String
+  type            ItemType @default(REGULAR)
+  vendor          String?
+  quantityLabel   String?
+  unitPrice       Float?
+  servingsPerUnit Float?
+  calories        Float?
+  protein         Float?
+  carbs           Float?
+  sugar           Float?
+  fat             Float?
+  fiber           Float?
+  isFruitOrVeg    Boolean  @default(false)
+  isGrain         Boolean  @default(false)
+  shelfStable     Boolean  @default(false)
+  perishable      Boolean  @default(false)
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  mixComponents    MixComponent[]    @relation("MixParent")
+  usedInMixes      MixComponent[]    @relation("MixChild")
+  inventoryEntries InventoryEntry[]
+  scheduleEntries  ScheduleEntry[]
+}
+
+model MixComponent {
+  id              String @id @default(cuid())
+  mixItemId       String
+  mixItem         Item   @relation("MixParent", fields: [mixItemId], references: [id], onDelete: Cascade)
+  componentItemId String
+  componentItem   Item   @relation("MixChild", fields: [componentItemId], references: [id])
+  quantity        Float
+
+  @@unique([mixItemId, componentItemId])
+}
+
+model InventoryEntry {
+  id        String           @id @default(cuid())
+  itemId    String
+  item      Item             @relation(fields: [itemId], references: [id])
+  weekId    String?
+  week      CampWeek?        @relation(fields: [weekId], references: [id])
+  action    InventoryAction
+  quantity  Float
+  date      DateTime         @default(now())
+  notes     String?
+  createdAt DateTime         @default(now())
+}
+
+model ScheduleDay {
+  id     String   @id @default(cuid())
+  weekId String
+  week   CampWeek @relation(fields: [weekId], references: [id], onDelete: Cascade)
+  date   DateTime
+
+  entries ScheduleEntry[]
+
+  @@unique([weekId, date])
+}
+
+model ScheduleEntry {
+  id                 String      @id @default(cuid())
+  dayId              String
+  day                ScheduleDay @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  location           Location
+  slot               Slot
+  itemId             String
+  item               Item        @relation(fields: [itemId], references: [id])
+  quantityPerStudent Float       @default(1)
+  notes              String?
+
+  @@unique([dayId, location, slot, itemId])
 }

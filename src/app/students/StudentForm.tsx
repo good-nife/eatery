@@ -1,4 +1,6 @@
-import { CampGroup, CampWeek, Guardian, GuardianRole, Location, Student, WeekEnrollment } from "@/generated/prisma/client";
+import Link from "next/link";
+import { CampWeek, Guardian, GuardianRole, Location, Student, WeekEnrollment } from "@/generated/prisma/client";
+import { formatDateForInput } from "@/lib/format";
 
 type StudentWithRelations = Student & {
   guardians: Guardian[];
@@ -27,11 +29,6 @@ const GRADE_OPTIONS = [
   "Rising 4th",
   "Rising 5th",
 ];
-
-function formatDateForInput(date: Date | null): string {
-  if (!date) return "";
-  return date.toISOString().split("T")[0];
-}
 
 export function StudentForm({ action, weeks, student }: StudentFormProps) {
   const g1 = student?.guardians.find((g) => g.role === GuardianRole.GUARDIAN_1);
@@ -228,9 +225,9 @@ export function StudentForm({ action, weeks, student }: StudentFormProps) {
         >
           {student ? "Save changes" : "Add student"}
         </button>
-        <a href="/students" className="text-sm text-gray-500 self-center hover:underline">
+        <Link href="/students" className="text-sm text-gray-500 self-center hover:underline">
           Cancel
-        </a>
+        </Link>
       </div>
     </form>
   );
